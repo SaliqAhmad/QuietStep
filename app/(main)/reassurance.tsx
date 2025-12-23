@@ -1,5 +1,6 @@
 // Screen: Soft Exit Reassurance
 // Shows when user taps "Not right now" - makes skipping feel like success
+// STATIC copy - no AI, no decisions, just calm acknowledgment
 import React from 'react';
 import { View, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,13 +8,10 @@ import { useRouter } from 'expo-router';
 import { Heart } from 'lucide-react-native';
 import { Button } from '../../src/components/Button';
 import { useApp } from '../../src/context/AppContext';
-import { getSkipResponse } from '../../src/services/ai/systemPrompt';
 
 export default function ReassuranceScreen() {
     const router = useRouter();
     const { endSession } = useApp();
-
-    const message = getSkipResponse();
 
     const handleReturnHome = () => {
         endSession();
@@ -28,9 +26,9 @@ export default function ReassuranceScreen() {
                     <Heart size={40} color="#A8C5B5" />
                 </View>
 
-                {/* Reassurance message */}
+                {/* Static reassurance message - exact copy from spec */}
                 <Text className="text-2xl text-text text-center leading-relaxed mb-4">
-                    {message}
+                    That's okay.{'\n'}You listened to yourself.
                 </Text>
 
                 {/* Gentle reminder */}

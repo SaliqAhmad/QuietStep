@@ -1,6 +1,6 @@
 // Screen 5: Reflection
-// Reflection appears after BOTH completed and skipped challenges
-// Short, calm, never optional
+// Reflection appears ONLY after completed challenges
+// Challenge count increments here - after reflection is done
 import React, { useState } from 'react';
 import { View, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -24,7 +24,7 @@ const afterOptions = [
 
 export default function ReflectionScreen() {
     const router = useRouter();
-    const { session, updateSession } = useApp();
+    const { session, updateSession, incrementChallenges } = useApp();
     const [before, setBefore] = useState<string | undefined>();
     const [after, setAfter] = useState<string | undefined>();
 
@@ -46,13 +46,19 @@ export default function ReflectionScreen() {
             feelingAfter: after as 'better' | 'same' | 'worse',
         });
 
+        // CRITICAL: Increment challenge count HERE, after reflection is complete
+        // This ensures first challenge of the day never triggers paywall
+        incrementChallenges();
+
         router.push('/(main)/support');
     };
 
     // Allow skipping reflection with a simpler flow
     const handleSkipReflection = () => {
-        // When skipping reflection, go directly to support
-        // No pressure, no guilt
+        // When skipping reflection, still count the challenge as done
+        incrementChallenges();
+
+        // Go directly to support - no pressure, no guilt
         router.push('/(main)/support');
     };
 
