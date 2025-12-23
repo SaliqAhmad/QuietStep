@@ -68,6 +68,18 @@ export default function MainLayout() {
                     href: null,
                 }}
             />
+            <Tabs.Screen
+                name="reassurance"
+                options={{
+                    href: null,
+                }}
+            />
+            <Tabs.Screen
+                name="settings"
+                options={{
+                    href: null,
+                }}
+            />
         </Tabs>
     );
 }

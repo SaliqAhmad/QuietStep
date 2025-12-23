@@ -1,4 +1,5 @@
 // Screen 6: AI Support Response
+// Updated to use centralized AI system prompt
 import React from 'react';
 import { View, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -6,17 +7,38 @@ import { useRouter } from 'expo-router';
 import { Heart } from 'lucide-react-native';
 import { Button } from '../../src/components/Button';
 import { useApp } from '../../src/context/AppContext';
-import { getAiResponse } from '../../src/constants/content';
+import {
+    getCompletionResponse,
+    getSkipResponse,
+    getWorseResponse
+} from '../../src/services/ai/systemPrompt';
 
 export default function SupportScreen() {
     const router = useRouter();
     const { session, endSession } = useApp();
 
     // Get appropriate AI response based on outcome and feeling
-    const response = getAiResponse(
-        session?.outcome || 'completed',
-        session?.feelingAfter
-    );
+    // Uses centralized AI system prompt responses
+    const getResponse = (): string => {
+        // If user feels worse, prioritize that
+        if (session?.feelingAfter === 'worse') {
+            return getWorseResponse();
+        }
+
+        // Otherwise, respond based on outcome
+        switch (session?.outcome) {
+            case 'completed':
+                return getCompletionResponse();
+            case 'skipped':
+            case 'declined':
+            case 'easier':
+                return getSkipResponse();
+            default:
+                return getCompletionResponse();
+        }
+    };
+
+    const response = getResponse();
 
     const handleReturnHome = () => {
         endSession();

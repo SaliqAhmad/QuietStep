@@ -1,13 +1,18 @@
 // Screen 7: Progress
+// Updated to use centralized subscription service
 import React, { useState, useEffect } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { TrendingUp, Lock } from 'lucide-react-native';
+import { useRouter } from 'expo-router';
+import { TrendingUp, Lock, Settings } from 'lucide-react-native';
 import { Paywall } from '../../src/components/Paywall';
+import { Button } from '../../src/components/Button';
 import { useApp } from '../../src/context/AppContext';
 import * as storage from '../../src/services/storage';
+import * as subscriptionService from '../../src/services/subscription';
 
 export default function ProgressScreen() {
+    const router = useRouter();
     const { isPremium, setIsPremium } = useApp();
     const [showPaywall, setShowPaywall] = useState(false);
     const [stats, setStats] = useState({
@@ -26,22 +31,45 @@ export default function ProgressScreen() {
         setStats(weeklyStats);
     };
 
-    const handlePremiumFeature = () => {
-        if (!isPremium) {
+    const handlePremiumFeature = async () => {
+        // Use centralized subscription service
+        const shouldBlock = await subscriptionService.shouldShowPaywall('advanced_insights');
+        if (shouldBlock) {
             setShowPaywall(true);
         }
+        // If isPremium, would show the insights (future feature)
+    };
+
+    const handleTryPlus = async () => {
+        await subscriptionService.activatePlus();
+        setIsPremium(true);
+        setShowPaywall(false);
+    };
+
+    const handleOpenSettings = () => {
+        router.push('/(main)/settings');
     };
 
     return (
         <SafeAreaView className="flex-1 bg-background">
             <View className="flex-1 px-6 pt-12">
-                {/* Header */}
-                <Text className="text-2xl font-semibold text-text mb-2">
-                    Your journey
-                </Text>
-                <Text className="text-base text-muted mb-8">
-                    No streaks. No pressure. Just you.
-                </Text>
+                {/* Header with settings */}
+                <View className="flex-row justify-between items-start mb-2">
+                    <View className="flex-1">
+                        <Text className="text-2xl font-semibold text-text mb-2">
+                            Your journey
+                        </Text>
+                        <Text className="text-base text-muted mb-8">
+                            No streaks. No pressure. Just you.
+                        </Text>
+                    </View>
+                    <TouchableOpacity
+                        onPress={handleOpenSettings}
+                        className="p-2"
+                    >
+                        <Settings size={24} color="#8B9A95" />
+                    </TouchableOpacity>
+                </View>
 
                 {/* Free stats */}
                 <View className="bg-surface rounded-3xl p-6 mb-4 border border-border">
@@ -115,10 +143,7 @@ export default function ProgressScreen() {
             <Paywall
                 visible={showPaywall}
                 onClose={() => setShowPaywall(false)}
-                onTryPlus={() => {
-                    setIsPremium(true);
-                    setShowPaywall(false);
-                }}
+                onTryPlus={handleTryPlus}
             />
         </SafeAreaView>
     );

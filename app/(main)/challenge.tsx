@@ -1,4 +1,5 @@
 // Screen 4: Micro Challenge (CORE)
+// Updated to use centralized subscription service and proper reflection flow
 import React, { useState, useEffect } from 'react';
 import { View, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,10 +11,11 @@ import { useApp } from '../../src/context/AppContext';
 import { getChallengeByDifficulty, getEasierChallenge } from '../../src/constants/content';
 import { Challenge } from '../../src/types';
 import * as storage from '../../src/services/storage';
+import * as subscription from '../../src/services/subscription';
 
 export default function ChallengeScreen() {
     const router = useRouter();
-    const { session, updateSession, isPremium, challengesToday, incrementChallenges } = useApp();
+    const { session, updateSession, incrementChallenges, setIsPremium } = useApp();
     const [challenge, setChallenge] = useState<Challenge | null>(null);
     const [showPaywall, setShowPaywall] = useState(false);
     const [usedChallengeIds, setUsedChallengeIds] = useState<string[]>([]);
@@ -29,8 +31,9 @@ export default function ChallengeScreen() {
     const handleTry = async () => {
         if (!challenge || !session) return;
 
-        // Check if free user trying second challenge
-        if (!isPremium && challengesToday >= 1) {
+        // Check paywall using centralized service
+        const shouldBlock = await subscription.shouldShowPaywall('second_challenge');
+        if (shouldBlock) {
             setShowPaywall(true);
             return;
         }
@@ -46,14 +49,17 @@ export default function ChallengeScreen() {
 
         updateSession({ outcome: 'completed' });
         incrementChallenges();
+
+        // IMPORTANT: Reflection is always shown after completing
         router.push('/(main)/reflection');
     };
 
-    const handleEasier = () => {
+    const handleEasier = async () => {
         if (!challenge) return;
 
         // Check paywall for unlimited easier requests
-        if (!isPremium && challengesToday >= 1) {
+        const shouldBlock = await subscription.shouldShowPaywall('easier_request');
+        if (shouldBlock) {
             setShowPaywall(true);
             return;
         }
@@ -67,24 +73,27 @@ export default function ChallengeScreen() {
     const handleDecline = async () => {
         if (!challenge || !session) return;
 
-        // Save declined session
+        // Save declined session (for honest progress tracking)
         await storage.saveChallengeSession({
             challengeId: challenge.id,
             challengeText: challenge.text,
             difficulty: challenge.difficulty,
-            outcome: 'declined',
+            outcome: 'skipped',
             anxietyLevel: session.anxietyLevel,
         });
 
-        updateSession({ outcome: 'declined' });
-        router.push('/(main)/support');
+        updateSession({ outcome: 'skipped' });
+
+        // IMPORTANT: Show reassurance screen instead of going directly home
+        // This makes skipping feel like success, not abandonment
+        router.push('/(main)/reassurance');
     };
 
-    const handleTryPlus = () => {
-        // In a real app, this would open subscription flow
-        // For MVP, just simulate premium
+    const handleTryPlus = async () => {
+        // Activate Plus using centralized service
+        await subscription.activatePlus();
+        setIsPremium(true);
         setShowPaywall(false);
-        // Would integrate with payment SDK here
     };
 
     if (!challenge) {

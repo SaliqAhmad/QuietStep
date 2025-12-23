@@ -1,4 +1,6 @@
 // Screen 5: Reflection
+// Reflection appears after BOTH completed and skipped challenges
+// Short, calm, never optional
 import React, { useState } from 'react';
 import { View, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -47,6 +49,13 @@ export default function ReflectionScreen() {
         router.push('/(main)/support');
     };
 
+    // Allow skipping reflection with a simpler flow
+    const handleSkipReflection = () => {
+        // When skipping reflection, go directly to support
+        // No pressure, no guilt
+        router.push('/(main)/support');
+    };
+
     return (
         <SafeAreaView className="flex-1 bg-background">
             <View className="flex-1 px-6 pt-12">
@@ -74,8 +83,8 @@ export default function ReflectionScreen() {
                 />
             </View>
 
-            {/* Continue button */}
-            <View className="px-6 pb-8">
+            {/* Action buttons */}
+            <View className="px-6 pb-8 gap-3">
                 <Button
                     onPress={handleContinue}
                     variant="primary"
@@ -83,6 +92,13 @@ export default function ReflectionScreen() {
                     disabled={!before || !after}
                 >
                     Continue
+                </Button>
+                <Button
+                    onPress={handleSkipReflection}
+                    variant="ghost"
+                    size="md"
+                >
+                    Skip for now
                 </Button>
             </View>
         </SafeAreaView>
